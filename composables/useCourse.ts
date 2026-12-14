@@ -1,37 +1,9 @@
-import courseData from "./courseData";
+import course from '~/data/course'
+import { flatten, totals } from '~/lib/course'
+import type { FlatLesson } from '~/lib/course'
 
-type Lesson = {
-	title: string;
-	slug: string;
-	duration: string;
-	path?: string;
-	number: number;
-};
+const lessons: FlatLesson[] = flatten(course)
+const summary = totals(lessons)
 
-type Chapter = {
-	title: string;
-	slug: string;
-	lessons: Lesson[];
-};
-
-type Course = {
-	title: string;
-	chapters: Chapter[];
-};
-
-export const useCourse = (): Course => {
-	const chapters: Chapter[] = courseData.chapters.map((chapter) => {
-		const lessons: Lesson[] = chapter.lessons.map((lesson) => ({
-			...lesson,
-			path: `/course/chapter/${chapter.slug}/lesson/${lesson.slug}`,
-		}));
-		return {
-			...chapter,
-			lessons,
-		};
-	});
-	return {
-		...courseData,
-		chapters,
-	}
-};
+/** The course, its lessons flattened in order, and quick totals. The data is static, so this is cheap. */
+export const useCourse = () => ({ course, lessons, totals: summary })

@@ -1,221 +1,73 @@
+# Learning Hub
 
-# 🚀 Nuxt 3 Course Platform
+A course platform for **Mastering Web Development**: 6 chapters, 30 short lessons, from how the web works to deploying a Vue app. Each lesson has a video, a written summary, a code example, a two-question quiz and a notes box. Progress, notes and quiz results are saved in the browser, so there is no account and no backend.
 
-A modern, interactive course learning platform built with Nuxt 3, featuring dynamic course progression, video lessons, and completion tracking.
+**[Live demo →](https://darling-cuchufli-f007f1.netlify.app/)** (the owner's Netlify deployment; it shows whichever version was last deployed there)
 
-<img width="1068" height="723" alt="Screenshot 2026-03-21 at 9 18 28 PM" src="https://github.com/user-attachments/assets/8510a617-586a-4bb3-be75-407893af771c" />
+![Landing page](docs/screenshots/landing.png)
 
-## 🌐 Live Demo
+| Course overview and pace planner | Lesson with quiz feedback and notes |
+| --- | --- |
+| ![Course overview](docs/screenshots/overview.png) | ![Quiz and notes](docs/screenshots/quiz.png) |
 
-**[View Live Application →](https://darling-cuchufli-f007f1.netlify.app/)**
+## What it does
 
-Deployed on Netlify with continuous deployment from the main branch.
+- **Landing page** built from the course data (chapter, lesson and time totals are computed, never typed in). The main button becomes *Continue learning* once you have started.
+- **Course overview** (`/course`): overall progress, time left, a **pace planner** ("3 hours a week → finish around 29 December") and a card per chapter with its own progress and Start / Continue / Review button. *Reset progress* has an Undo.
+- **Lesson page**: breadcrumb, video, *Mark as complete* (with a "Next lesson" toast action), summary, three learning outcomes, a copyable code sample, a quiz that explains every answer, per-lesson notes and previous / next navigation that crosses chapter boundaries.
+- **Sidebar** with lesson search, per-chapter counts and a completion tick on each lesson. On phones it becomes a drawer (a native `<dialog>`, so Escape, focus trapping and focus return come for free).
+- **Resume**: the last lesson you opened is remembered and powers every "Continue" button.
+- **Real 404s** for unknown lesson URLs (HTTP 404 plus a friendly page), and an error boundary around lessons.
 
-## 📋 About
+### Accessibility and quality
 
-An educational platform designed to deliver structured course content with an intuitive interface. Built with modern web technologies, this application provides a seamless learning experience with chapter-based navigation, video lessons, and progress tracking capabilities.
+- Skip link, one `h1` per page, visible focus rings, keyboard-operable everything (the old hidden-checkbox completion control is now a real button).
+- State is never shown by colour alone: quiz answers say "Correct answer" / "Your answer", completed lessons carry a check icon.
+- Respects `prefers-reduced-motion` (CSS transitions and the hero's SVG animation are paused).
+- Fonts are self-hosted (Fontsource) and icons are inline SVG: no Google Fonts or icon-font requests. The YouTube embed is a click-to-load facade on `youtube-nocookie.com`, so nothing third-party loads until you press play.
+- Verified with axe (WCAG 2.1 AA + best-practice rules) on the landing page, overview, 404, mobile drawer and all 30 lessons.
 
-### ✨ Key Features
+## Tech stack
 
-- 📚 **Structured Course Content** - Organized chapters and lessons with clear navigation
-- 🎥 **Video Lessons** - Integrated video player for rich media content
-- ✅ **Progress Tracking** - Mark lessons as complete and track your learning journey
-- 🎨 **Modern UI/UX** - Built with Tailwind CSS 4 for a responsive, accessible interface
-- ⚡ **Fast Performance** - Leveraging Nuxt 3's hybrid rendering and optimization
-- 🔄 **Dynamic Routing** - Chapter and lesson navigation with slug-based URLs
-- 📱 **Fully Responsive** - Optimized for desktop, tablet, and mobile devices
+Nuxt 3.21 · Vue 3.5 · TypeScript · Tailwind CSS 4 (`@tailwindcss/vite`) · VueUse · Vitest. No UI kit, no state library: progress is a small pure module (`lib/progress.ts`) behind one composable.
 
-## 🛠️ Tech Stack
+## Getting started
 
-- **Framework**: [Nuxt 3](https://nuxt.com/) (v3.15.4)
-- **UI**: [Tailwind CSS](https://tailwindcss.com/) (v4.0.4)
-- **Language**: TypeScript
-- **State Management**: Vue Composables
-- **Utilities**: VueUse (v12.5.0)
-
-## 📁 Project Structure
-
-```
-Nuxt-Restart/
-├── assets/
-│   └── css/
-│       └── main.css          # Global styles and Tailwind imports
-
-├── components/
-│   ├── LessonCompleteButton.client.vue  # Client-only completion tracking
-
-│   └── VideoPlayer.vue       # Reusable video player component
-
-├── composables/
-│   ├── courseData.js         # Course data structure
-
-│   └── useCourse.ts          # Course state management composable
-
-├── layouts/
-│   └── default.vue           # Main application layout
-
-├── pages/
-│   ├── index.vue             # Home/landing page
-
-│   ├── course.vue            # Course overview page
-
-│   ├── 404.vue               # Custom error page
-
-│   └── course/chapter/[chapterSlug]/lesson/[lessonSlug].vue
-└── public/                   # Static assets
-
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js (v16 or higher)
-- npm, pnpm, yarn, or bun package manager
-
-### Installation
-
-1. **Clone the repository**
+Requires Node 20.19+ or 22.12+ (see `.nvmrc`).
 
 ```bash
-git clone <repository-url>
-cd Nuxt-Restart
-```
-
-2. **Install dependencies**
-
-```bash
-
-# Using npm
-
 npm install
-
-# Using pnpm
-
-pnpm install
-
-# Using yarn
-
-yarn install
-
-# Using bun
-
-bun install
+npm run dev        # http://localhost:3000
 ```
-
-### Development
-
-Start the development server at `http://localhost:3000`:
 
 ```bash
-npm run dev
+npm test           # unit tests (Vitest)
+npm run typecheck  # vue-tsc via Nuxt
+npm run build      # production build into .output/
+npm run preview    # serve the production build
 ```
 
-The application will automatically reload when you make changes to the source files.
-
-## 📦 Building for Production
-
-### Build
-
-Generate a production-ready build:
-
-```bash
-npm run build
-```
-
-### Preview
-
-Preview the production build locally:
-
-```bash
-npm run preview
-```
-
-### Generate Static Site
-
-Generate a static version for deployment:
-
-```bash
-npm run generate
-```
-
-## 🌍 Deployment
-
-This project is configured for seamless deployment on modern hosting platforms:
-
-### Netlify (Current)
-
-The application is deployed on Netlify with automatic deployments from the main branch.
-
-**Live URL**: [https://darling-cuchufli-f007f1.netlify.app/](https://darling-cuchufli-f007f1.netlify.app/)
-
-### Other Platforms
-
-- **Vercel**: Deploy with zero configuration
-- **Cloudflare Pages**: Edge-optimized deployment
-- **Netlify**: Static site hosting with edge functions
-
-Refer to the [Nuxt deployment documentation](https://nuxt.com/docs/getting-started/deployment) for platform-specific instructions.
-
-## 🔧 Configuration
-
-### Environment Variables
-
-Create a `.env` file in the root directory for environment-specific configuration:
-
-```env
-
-# Add your environment variables here
+## How it is organised
 
 ```
-
-### Nuxt Config
-
-Customize the application in `nuxt.config.ts`:
-
-```typescript
-export default defineNuxtConfig({
-  // Your configuration
-})
+data/course.ts        all course content: chapters, lessons, code samples, quizzes
+lib/course.ts         pure helpers: flatten, find, neighbours, totals, search, quiz scoring
+lib/progress.ts       pure progress logic: toggle, resume, time left, finish estimate, legacy migration
+composables/          useCourse, useProgress (localStorage + cross-tab sync), useToast
+components/           CourseNav, LessonQuiz, LessonNotes, CodeBlock, VideoPlayer, ProgressBar, AppIcon, ...
+pages/                landing, /course overview, lesson route, course shell with sidebar
+tests/                Vitest unit tests for lib/
 ```
 
-## 📝 Development Workflow
+Add or edit lessons in `data/course.ts`; routes, navigation, totals and search update from it. Lesson URLs keep their original slugs, so existing links still work.
 
-1. **Feature Development**: Create feature branches from `main`
-2. **Code Quality**: Ensure TypeScript types are properly defined
-3. **Testing**: Test across different devices and browsers
-4. **Commit**: Use conventional commit messages
-5. **Deploy**: Push to main for automatic deployment
+## Things worth knowing
 
-## 🤝 Contributing
+- **Videos are placeholders.** Every lesson currently points at the same YouTube video. Set `videoId` on a lesson in `data/course.ts` to give it its own.
+- **Progress lives in this browser** (`localStorage`, key `learning-hub:v1:progress`). Clearing site data clears progress, and it does not sync between devices. The data layer is isolated in `useProgress`, so swapping in an API later touches one file.
+- **Old progress is migrated.** Progress saved by the previous version (`progress` key) is converted once on first load; the old key is left untouched.
+- Lesson text, code samples and quiz questions are original summaries written for this app. The course is a demo, not an accredited curriculum.
 
-Contributions are welcome! Please follow these steps:
+## Design notes
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is available for educational and personal use.
-
-## 🔗 Resources
-
-- [Nuxt 3 Documentation](https://nuxt.com/docs)
-- [Vue 3 Documentation](https://vuejs.org/)
-- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
-- [VueUse Documentation](https://vueuse.org/)
-
----
-
-**Built with ❤️ using Nuxt 3**
-
----
-
-## Maintenance
-
-Last maintenance update: <!--LAST_UPDATED-->2026-07-13<!--/LAST_UPDATED-->
-<!-- changelog:2026-06-04 -->
-<!-- Maintenance pass: 2026-06-04 -->
+The look follows the "Digital Atheneum" guide in [`CLAUDE.md`](CLAUDE.md): tonal surface layering instead of borders, ambient shadows, Manrope for headings and Lexend for body text.

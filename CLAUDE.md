@@ -11,9 +11,11 @@ Read it fully before making any UI or code changes.
 |---|---|
 | Framework | Nuxt 3 (file-based routing) |
 | Styling | Tailwind CSS v4 via `@tailwindcss/vite` |
-| Fonts | Google Fonts — Manrope + Lexend + Material Symbols Outlined |
+| Fonts | Self-hosted via Fontsource — Manrope Variable + Lexend Variable (no Google Fonts requests) |
+| Icons | Inline SVG through `components/AppIcon.vue` (no icon font) |
 | Utilities | VueUse (`@vueuse/nuxt`) |
-| Language | TypeScript (pages/composables), JS (data files) |
+| Language | TypeScript everywhere (`data/course.ts`, `lib/`, composables, components) |
+| Tests | Vitest for the pure modules in `lib/` (`npm test`) |
 
 ---
 
@@ -31,7 +33,7 @@ Think museum-quality presentation: breathing space, typographic hierarchy, and t
 
 ## Color Tokens
 
-All tokens are registered in `assets/css/main.css` under `@theme` and are available as Tailwind utilities (e.g. `bg-primary`, `text-on-surface`).
+All tokens are registered in `assets/css/main.css` under `@theme static` (static, so every token is emitted even when only used via `var(--color-…)`) and are available as Tailwind utilities (e.g. `bg-primary`, `text-on-surface`).
 
 ### Primary
 | Token | Hex | Use |
@@ -52,8 +54,8 @@ All tokens are registered in `assets/css/main.css` under `@theme` and are availa
 ### Tertiary (use sparingly — success/achievement only)
 | Token | Hex | Use |
 |---|---|---|
-| `tertiary` | `#693100` | Warm accent text |
-| `tertiary-fixed` | `#ffdcc6` | Warm chip/badge backgrounds |
+| `tertiary` | `#693100` | Warm accent text; **completed lessons and correct quiz answers** |
+| `tertiary-fixed` | `#ffdcc6` | Warm chip/badge backgrounds; completed state background |
 
 ### Surface (layering system)
 Stack surfaces to create depth without borders:
@@ -83,7 +85,7 @@ surface                 (#f8f9fc)   ← page base / body bg
 |---|---|---|
 | `on-surface` | `#191c1e` | Primary body text |
 | `on-surface-variant` | `#40484d` | Secondary/metadata text |
-| `outline` | `#70787d` | Timestamps, captions |
+| `outline` | `#70787d` | Decorative separators only. It fails WCAG AA contrast for small text: use `on-surface-variant` for captions and timestamps |
 | `outline-variant` | `#c0c8cd` | Divider color (background shift preferred) |
 
 ### Feedback
@@ -96,18 +98,18 @@ surface                 (#f8f9fc)   ← page base / body bg
 
 ## Typography
 
-### Fonts loaded in `nuxt.config.ts` → `app.head.link`
-- **Manrope** (wght 400, 500, 700, 800) — headlines, section titles, card headings
-- **Lexend** (wght 300, 400, 500, 600) — body text, labels, UI copy
-- **Material Symbols Outlined** — icon font (ligature-based)
+### Fonts imported in `nuxt.config.ts` → `css`
+- **Manrope Variable** (`@fontsource-variable/manrope`) — headlines, section titles, card headings (`font-display`)
+- **Lexend Variable** (`@fontsource-variable/lexend`) — body text, labels, UI copy (`font-sans`)
+- Icons are inline SVG (see Icons below), not a font
 
 ### Rules
-- `h1–h6` → `font-family: Manrope` (set globally in `main.css`)
-- `body` → `font-family: Lexend` (set globally in `main.css`)
+- `h1–h6` → Manrope (set globally in `main.css`)
+- `body` → Lexend (set globally in `main.css`)
 - Metadata labels → all-caps, `letter-spacing: 0.05em`, `on-surface-variant` color
 - Never use `font-black` on body text — reserve `font-extrabold` / `font-bold` for Manrope display use
 
-### Type scale (inline style approach)
+### Type scale
 ```
 Display hero:       font-size: 3.5rem–4.5rem, Manrope 800
 Section headline:   font-size: 2rem–2.5rem,  Manrope 700
@@ -175,35 +177,33 @@ Always keep opacity at 60–70% — never fully opaque.
 
 ## Buttons & CTAs
 
-### Primary CTA
-```html
-style="background: linear-gradient(135deg, #00475e, #1a5f7a); color: #fff; ..."
-```
-Hover: `filter: brightness(1.08)`, Press: `transform: scale(0.98)`
+Use the shared classes from `main.css` (components layer) instead of inline styles:
 
-### Secondary CTA
-```html
-style="background: #cfe6f2; color: #00475e; font-weight: 600; ..."
-```
+| Class | Look |
+|---|---|
+| `.btn` | Base: 2.75rem min height, 0.75rem radius, focus ring, press scale(0.98) |
+| `.btn-primary` | `primary` → `primary-container` gradient, white text, hover `brightness(1.08)` |
+| `.btn-secondary` | `secondary-container` fill, `primary` text |
+| `.btn-ghost` | Transparent, tinted hover |
+
+Other shared classes: `.card` (lowest surface, 1.5rem radius, ambient shadow), `.field` (inputs/selects/textarea), `.eyebrow` (uppercase label).
+Done/success state: `bg-tertiary-fixed text-tertiary` (see `LessonCompleteButton.vue`).
 
 ### Button shape
 Minimum `border-radius: 0.5rem`. Pill buttons use `border-radius: 9999px`.
 
 ---
 
-## Icons — Material Symbols Outlined
+## Icons — inline SVG
 
-The `.material-symbols-outlined` class is defined globally in `main.css`.
-Icons are rendered by writing the icon ligature name as text content:
+Icons come from `components/AppIcon.vue`, a small stroke-icon set (24px grid, `currentColor`):
 
 ```html
-<span class="material-symbols-outlined" style="font-size: 1.25rem; color: #00475e;">
-  play_circle
-</span>
+<AppIcon name="check-circle" :size="18" class="text-primary" />
 ```
 
-The font is loaded via `nuxt.config.ts → app.head.link` (not via CSS `@import`).
-Never use `@import url(...)` inside `main.css` for Google Fonts — it conflicts with the Tailwind Vite plugin.
+To add an icon, add its path data to the `ICONS` map in `AppIcon.vue` (`|` separates sub-paths). Decorative icons are `aria-hidden`; if an icon is the only content of a button, give the button an `aria-label`.
+Do not reintroduce an icon font or a CDN `<link>`: the app makes no third-party requests until the learner presses play on a video.
 
 ---
 
@@ -232,22 +232,16 @@ For SVG elements, use `<animateTransform>` and `<animate>` instead of CSS `anima
 <animate attributeName="opacity" values="1;0;1" dur="1.1s" repeatCount="indefinite"/>
 ```
 
+SMIL ignores `prefers-reduced-motion`, so call `svg.pauseAnimations()` when it matches (see `components/HeroArt.vue`).
+
 ### Hover pattern for cards
-```html
-onmouseover="this.style.boxShadow='0 0 40px rgba(25,28,30,0.10)'"
-onmouseout="this.style.boxShadow='0 0 40px rgba(25,28,30,0.04)'"
-```
+Use Tailwind: `shadow-ambient` at rest and `hover:shadow-ambient-hover` (tokens in `@theme`). Do not use inline `onmouseover` handlers.
 
 ---
 
-## Inline Styles vs Tailwind Classes
+## Styling approach
 
-This project uses a **deliberate hybrid approach**:
-
-- **Tailwind classes** → layout, spacing, grid, flex, responsive breakpoints, font weight/size
-- **Inline `style` attributes** → exact color values (from design tokens), custom shadows, gradients, precise pixel values not in the Tailwind scale
-
-This is intentional. Do not refactor inline styles into Tailwind unless the exact token exists as a configured utility.
+Tailwind utilities backed by the `@theme static` tokens, plus the small set of shared classes in `main.css` (`.btn*`, `.card`, `.field`, `.eyebrow`). Use inline `style` only for one-off values that have no token. Never hard-code a token's hex in a component when a utility exists.
 
 ---
 
@@ -255,8 +249,8 @@ This is intentional. Do not refactor inline styles into Tailwind unless the exac
 
 ### Naming
 - Pages: `pages/[name].vue` or nested dynamic routes
-- Components: PascalCase filenames, e.g. `LessonCompleteButton.client.vue`
-- `.client.vue` suffix = client-only component (no SSR)
+- Components: PascalCase filenames, e.g. `LessonQuiz.vue`
+- Avoid `.client.vue`: read browser-only state (localStorage, clipboard support) after mount instead, so server and client markup match. Progress is read in `useProgress`'s `onMounted` and gated by `ready`.
 
 ### Script style
 - Use `<script setup>` with TypeScript where possible
@@ -272,17 +266,26 @@ This is intentional. Do not refactor inline styles into Tailwind unless the exac
 ## File Structure Quick Reference
 
 ```
-assets/css/main.css        ← Tailwind import + @theme tokens + global styles
-composables/courseData.js  ← Raw course data (chapters, lessons, slugs)
-composables/useCourse.ts   ← Typed composable — maps data, builds lesson paths
-layouts/default.vue        ← Root layout wrapper
-pages/index.vue            ← Home / landing page
-pages/course.vue           ← Course shell: sidebar nav + <NuxtPage> content area
-pages/course/chapter/[chapterSlug]/lesson/[lessonSlug].vue ← Lesson detail view
-components/VideoPlayer.vue ← YouTube iframe embed
-components/LessonCompleteButton.client.vue ← Progress toggle, localStorage
-nuxt.config.ts             ← Vite plugin, CSS, modules, Google Fonts head links
+assets/css/main.css          ← Tailwind import, @theme static tokens, base + shared component classes
+data/course.ts               ← ALL course content (chapters, lessons, code samples, quizzes, video ids)
+lib/course.ts                ← Pure helpers + types: flatten, findLesson, neighbours, totals, search, scoreQuiz
+lib/progress.ts              ← Pure progress logic + legacy migration (no storage access)
+composables/useCourse.ts     ← { course, lessons, totals }
+composables/useProgress.ts   ← Shared progress state, localStorage persistence, cross-tab sync
+composables/useToast.ts      ← Toast with optional action (Undo, Next lesson)
+layouts/default.vue          ← Skip link, slot, toast host
+pages/index.vue              ← Landing
+pages/course.vue             ← Shell: sticky header, sidebar (CourseNav), mobile drawer, error boundary
+pages/course/index.vue       ← Overview: progress, pace planner, chapter cards, reset + undo
+pages/course/chapter/[chapterSlug]/lesson/[lessonSlug].vue ← Lesson (validate() → 404 for unknown slugs)
+components/                  ← AppIcon, CodeBlock, CourseNav, HeroArt, LessonCompleteButton, LessonNotes,
+                               LessonQuiz, ProgressBar, VideoPlayer (click-to-load youtube-nocookie)
+error.vue                    ← 404 / generic error page
+tests/                       ← Vitest unit tests for lib/
+nuxt.config.ts               ← Tailwind vite plugin, fontsource CSS, VueUse module, head defaults
 ```
+
+Lesson ids are `"<chapterSlug>/<lessonSlug>"`. Keep slugs stable: they are the URLs and the progress keys.
 
 ---
 
@@ -294,7 +297,12 @@ nuxt.config.ts             ← Vite plugin, CSS, modules, Google Fonts head link
 | `color: #000` or `color: black` | Use `#191c1e` (`on-surface`) |
 | `box-shadow` with a directional offset | Use `0 0 40px rgba(25,28,30,0.06)` ambient glow |
 | `border-radius: 0` (sharp corners) | Minimum `0.5rem` |
-| `@import url(...)` in `main.css` for Google Fonts | Load via `nuxt.config.ts → app.head.link` |
+| `@import url(...)` or `<link>` to Google Fonts / icon fonts | Self-host with Fontsource, import in `nuxt.config.ts → css` |
+| `outline` colour for small text | `on-surface-variant` (passes AA) |
+| Hidden checkboxes or `onmouseover` handlers | Real `<button>`/`<input>` with Tailwind hover and focus styles |
+| Fabricated testimonials or stats | Compute figures from `data/course.ts`; leave social proof out |
+| Reading `localStorage` during setup/SSR | Read in `onMounted` (see `useProgress`) |
 | CSS `animation` with `transform-origin` on SVG elements | Use `<animateTransform>` SMIL attributes |
-| Heavy Tailwind shadows (`shadow-2xl`, `shadow-xl`) | Custom ambient shadow via inline `style` |
+| Heavy Tailwind shadows (`shadow-2xl`, `shadow-xl`) | `shadow-ambient` / `shadow-ambient-hover` |
 | Adding features or refactoring not asked for | Only change exactly what was requested |
+| Shipping a change without `npm test` and `npm run build` | Run both; the build must stay free of hydration warnings |
